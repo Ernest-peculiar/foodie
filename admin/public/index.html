@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Foodie Bot — Admin Panel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #25d366; --dark-green: #075e54; --teal: #128c7e;
+    --bg: #f0f2f5; --card: #fff; --border: #e0e0e0;
+    --text: #111; --muted: #666; --red: #e53935; --amber: #f57c00;
+    --blue: #1565c0; --radius: 10px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+  /* Layout */
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--dark-green); color: #fff; flex-shrink: 0; display: flex; flex-direction: column; }
+  .sidebar-logo { padding: 20px 16px; font-size: 18px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sidebar-logo span { font-size: 22px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: rgba(255,255,255,0.8); text-decoration: none; font-size: 14px; transition: background 0.15s; }
+  nav a:hover, nav a.active { background: rgba(255,255,255,0.1); color: #fff; }
+  nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+  .main { flex: 1; overflow-y: auto; }
+  .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 16px; font-weight: 600; }
+  .content { padding: 24px; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: var(--teal); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+  td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-sponsored { background: #fff8e1; color: #f57c00; }
+  .badge-premium { background: #e8f5e9; color: #2e7d32; }
+  .badge-basic { background: #f5f5f5; color: #616161; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-primary:hover { background: var(--dark-green); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { opacity: 0.85; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-ghost { background: none; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: var(--bg); }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  input, select, textarea { border: 1px solid var(--border); border-radius: 7px; padding: 8px 11px; font-size: 13px; width: 100%; outline: none; transition: border 0.15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--teal); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--card); border-radius: 12px; padding: 24px; width: 540px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-header h2 { font-size: 16px; }
+  .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #333; color: #fff; padding: 12px 20px; border-radius: 9px; font-size: 13px; z-index: 999; transform: translateY(80px); transition: transform 0.3s; }
+  .toast.show { transform: translateY(0); }
+  .toast.success { background: var(--teal); }
+  .toast.error { background: var(--red); }
+
+  /* Chart bars */
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar { background: var(--teal); border-radius: 4px 4px 0 0; width: 100%; transition: height 0.4s; opacity: 0.85; }
+  .bar:hover { opacity: 1; }
+  .bar-label { font-size: 9px; color: var(--muted); }
+
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .section-header h2 { font-size: 15px; font-weight: 600; }
+
+  .empty { text-align: center; padding: 40px; color: var(--muted); }
+  .loading { text-align: center; padding: 30px; color: var(--muted); }
+
+  .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+  .dot-active { background: var(--green); }
+  .dot-inactive { background: #ccc; }
+
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--teal); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .sidebar { width: 60px; }
+    .sidebar-logo, nav a span { display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span>🍛</span> Foodie</div>
+    <nav>
+      <a href="#" class="active" data-page="dashboard"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="#" data-page="vendors"><span class="icon">🏪</span><span>Vendors</span></a>
+      <a href="#" data-page="meals"><span class="icon">🍲</span><span>Meals</span></a>
+      <a href="#" data-page="users"><span class="icon">👤</span><span>Users</span></a>
+      <a href="#" data-page="analytics"><span class="icon">📈</span><span>Analytics</span></a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="bot-status" style="font-size:12px;color:#666">⏳ Loading...</span>
+        <div class="user-avatar">AD</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- Dashboard -->
+      <div id="page-dashboard" class="page active">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value" id="s-users">—</div></div>
+          <div class="stat-card"><div class="stat-label">Active Today</div><div class="stat-value" id="s-today">—</div></div>
+          <div class="stat-card"><div class="stat-label">Recommendations</div><div class="stat-value" id="s-recs">—</div></div>
+          <div class="stat-card"><div class="stat-label">Vendors</div><div class="stat-value" id="s-vendors">—</div></div>
+          <div class="stat-card"><div class="stat-label">Premium Users</div><div class="stat-value" id="s-premium">—</div></div>
+          <div class="stat-card"><div class="stat-label">Total Chats</div><div class="stat-value" id="s-chats">—</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recommendations (last 14 days)</div>
+          <div class="bar-chart" id="bar-chart"><div class="loading">Loading chart...</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Users</div>
+          <div id="recent-users-table"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- Vendors -->
+      <div id="page-vendors" class="page">
+        <div class="section-header">
+          <h2>Vendors</h2>
+          <button class="btn btn-primary" onclick="openVendorModal()">+ Add Vendor</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div id="vendors-table"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- Meals -->
+      <div id="page-meals" class="page">
+        <div class="section-header">
+          <h2>Meals Database</h2>
+          <button class="btn btn-primary" onclick="openMealModal()">+ Add Meal</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div id="meals-table"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- Users -->
+      <div id="page-users" class="page">
+        <div class="section-header"><h2>Users</h2></div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div id="users-table"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- Analytics -->
+      <div id="page-analytics" class="page">
+        <div class="section-header"><h2>Analytics</h2></div>
+        <div class="card">
+          <div class="card-title">Events Breakdown</div>
+          <div id="events-table"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Vendor Modal -->
+<div class="modal-overlay" id="vendor-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Vendor</h2>
+      <button class="close-btn" onclick="closeModal('vendor-modal')">✕</button>
+    </div>
+    <form id="vendor-form">
+      <div class="form-grid">
+        <div class="form-group full"><label>Vendor Name *</label><input name="name" required placeholder="e.g. Mama Ngozi's Kitchen" /></div>
+        <div class="form-group full"><label>Description</label><textarea name="description" placeholder="Short description of the food they offer"></textarea></div>
+        <div class="form-group full"><label>Address *</label><input name="address" required placeholder="e.g. 12 Ogui Road, Enugu" /></div>
+        <div class="form-group"><label>City</label><input name="city" value="Enugu" /></div>
+        <div class="form-group"><label>Phone</label><input name="phone" placeholder="+2348012345678" /></div>
+        <div class="form-group"><label>WhatsApp</label><input name="whatsapp" placeholder="+2348012345678" /></div>
+        <div class="form-group"><label>Opens</label><input name="opening_time" type="time" value="07:00" /></div>
+        <div class="form-group"><label>Closes</label><input name="closing_time" type="time" value="21:00" /></div>
+        <div class="form-group">
+          <label>Subscription Tier</label>
+          <select name="subscription_tier">
+            <option value="basic">Basic (Free)</option>
+            <option value="premium">Premium</option>
+            <option value="sponsored">Sponsored</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Delivery Available?</label>
+          <select name="delivery_available">
+            <option value="0">No</option>
+            <option value="1">Yes</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:20px;display:flex;justify-content:flex-end;gap:10px">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('vendor-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Vendor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Meal Modal -->
+<div class="modal-overlay" id="meal-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Meal</h2>
+      <button class="close-btn" onclick="closeModal('meal-modal')">✕</button>
+    </div>
+    <form id="meal-form">
+      <div class="form-grid">
+        <div class="form-group full"><label>Meal Name *</label><input name="name" required placeholder="e.g. Egusi Soup & Pounded Yam" /></div>
+        <div class="form-group full"><label>Description</label><textarea name="description" placeholder="Short appetizing description"></textarea></div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option><option value="any">Any</option></select>
+        </div>
+        <div class="form-group">
+          <label>Weight</label>
+          <select name="weight"><option value="light">Light</option><option value="heavy">Heavy</option></select>
+        </div>
+        <div class="form-group">
+          <label>Health Profile</label>
+          <select name="health_profile"><option value="healthy">Healthy</option><option value="balanced">Balanced</option><option value="indulgent">Indulgent</option></select>
+        </div>
+        <div class="form-group">
+          <label>Spice Level</label>
+          <select name="spice_level"><option value="mild">Mild</option><option value="medium">Medium</option><option value="spicy">Spicy</option></select>
+        </div>
+        <div class="form-group"><label>Calories (approx)</label><input name="calories_approx" type="number" placeholder="400" /></div>
+        <div class="form-group"><label>Protein (g)</label><input name="protein_g" type="number" placeholder="18" /></div>
+        <div class="form-group">
+          <label>Region</label>
+          <select name="region"><option value="pan-nigerian">Pan-Nigerian</option><option value="igbo">Igbo</option><option value="yoruba">Yoruba</option><option value="hausa">Hausa</option></select>
+        </div>
+        <div class="form-group"><label>Tags (comma separated)</label><input name="tags" placeholder="street food, affordable, classic" /></div>
+      </div>
+      <div style="margin-top:20px;display:flex;justify-content:flex-end;gap:10px">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('meal-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Meal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Auth ──────────────────────────────────────────────────────────────────────
+let authHeader = '';
+function setAuth() {
+  const u = prompt('Admin username:') || 'admin';
+  const p = prompt('Admin password:') || '';
+  authHeader = 'Basic ' + btoa(u + ':' + p);
+}
+
+async function apiFetch(path, opts = {}) {
+  if (!authHeader) setAuth();
+  const res = await fetch('/api/admin' + path, {
+    ...opts,
+    headers: { 'Authorization': authHeader, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+  });
+  if (res.status === 401) { setAuth(); return apiFetch(path, opts); }
+  return res.json();
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const pageTitles = { dashboard: 'Dashboard', vendors: 'Vendors', meals: 'Meals Database', users: 'Users', analytics: 'Analytics' };
+
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const page = a.dataset.page;
+    document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    document.getElementById('page-' + page).classList.add('active');
+    document.getElementById('page-title').textContent = pageTitles[page] || page;
+    loadPage(page);
+  });
+});
+
+function loadPage(page) {
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'vendors') loadVendors();
+  if (page === 'meals') loadMeals();
+  if (page === 'users') loadUsers();
+  if (page === 'analytics') loadAnalytics();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openVendorModal() { document.getElementById('vendor-modal').classList.add('open'); }
+function openMealModal() { document.getElementById('meal-modal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const stats = await apiFetch('/stats');
+  document.getElementById('s-users').textContent = stats.totalUsers;
+  document.getElementById('s-today').textContent = stats.activeToday;
+  document.getElementById('s-recs').textContent = stats.recommendations;
+  document.getElementById('s-vendors').textContent = stats.totalVendors;
+  document.getElementById('s-premium').textContent = stats.premiumUsers;
+  document.getElementById('s-chats').textContent = stats.totalConversations;
+
+  const analytics = await apiFetch('/analytics');
+  const daily = analytics.daily || [];
+  const chartEl = document.getElementById('bar-chart');
+  if (!daily.length) { chartEl.innerHTML = '<div class="empty">No data yet</div>'; }
+  else {
+    const max = Math.max(...daily.map(d => d.count), 1);
+    chartEl.innerHTML = daily.slice(-10).reverse().map(d => {
+      const h = Math.max(4, Math.round((d.count / max) * 100));
+      const label = d.day.slice(5);
+      return `<div class="bar-col"><div class="bar" style="height:${h}%" title="${d.count} recs on ${d.day}"></div><div class="bar-label">${label}</div></div>`;
+    }).join('');
+  }
+
+  const users = await apiFetch('/users');
+  const recent = users.slice(0, 5);
+  document.getElementById('recent-users-table').innerHTML = `
+    <table>
+      <thead><tr><th>Phone</th><th>Name</th><th>Last Active</th><th>Messages</th><th>Premium</th></tr></thead>
+      <tbody>${recent.map(u => `
+        <tr>
+          <td>${u.phone}</td>
+          <td>${u.name || '—'}</td>
+          <td>${new Date(u.last_active).toLocaleString()}</td>
+          <td>${u.message_count}</td>
+          <td>${u.is_premium ? '✅' : '—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  document.getElementById('bot-status').innerHTML = '<span style="color:#25d366">● Bot online</span>';
+}
+
+// ── Vendors ───────────────────────────────────────────────────────────────────
+async function loadVendors() {
+  const vendors = await apiFetch('/vendors');
+  const el = document.getElementById('vendors-table');
+  if (!vendors.length) { el.innerHTML = '<div class="empty">No vendors yet. Add one!</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Name</th><th>Address</th><th>Rating</th><th>Delivery</th><th>Tier</th><th>Status</th><th></th></tr></thead>
+    <tbody>${vendors.map(v => `
+      <tr>
+        <td><strong>${v.name}</strong><br><small style="color:#666">${v.opening_time}–${v.closing_time}</small></td>
+        <td>${v.address}</td>
+        <td>⭐ ${v.rating} <small style="color:#999">(${v.review_count})</small></td>
+        <td>${v.delivery_available ? '🛵 Yes' : '—'}</td>
+        <td><span class="badge badge-${v.subscription_tier}">${v.subscription_tier}</span></td>
+        <td><span class="status-dot ${v.active ? 'dot-active' : 'dot-inactive'}"></span>${v.active ? 'Active' : 'Inactive'}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteVendor(${v.id})">Remove</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function deleteVendor(id) {
+  if (!confirm('Remove this vendor?')) return;
+  await apiFetch('/vendors/' + id, { method: 'DELETE' });
+  toast('Vendor removed');
+  loadVendors();
+}
+
+// Vendor form submit
+document.getElementById('vendor-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  data.delivery_available = data.delivery_available === '1';
+  await apiFetch('/vendors', { method: 'POST', body: JSON.stringify(data) });
+  toast('Vendor added!');
+  closeModal('vendor-modal');
+  e.target.reset();
+  loadVendors();
+});
+
+// ── Meals ─────────────────────────────────────────────────────────────────────
+async function loadMeals() {
+  const meals = await apiFetch('/meals');
+  const el = document.getElementById('meals-table');
+  const categoryColors = { breakfast: '#e3f2fd', lunch: '#e8f5e9', dinner: '#ede7f6', snack: '#fff8e1' };
+  el.innerHTML = `<table>
+    <thead><tr><th>Meal</th><th>Category</th><th>Calories</th><th>Protein</th><th>Weight</th><th>Region</th><th></th></tr></thead>
+    <tbody>${meals.map(m => `
+      <tr>
+        <td><strong>${m.name}</strong><br><small style="color:#666">${m.description || ''}</small></td>
+        <td><span style="background:${categoryColors[m.category]||'#f5f5f5'};padding:2px 8px;border-radius:12px;font-size:11px">${m.category}</span></td>
+        <td>${m.calories_approx} kcal</td>
+        <td>${m.protein_g}g</td>
+        <td>${m.weight}</td>
+        <td>${m.region}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteMeal(${m.id})">Remove</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function deleteMeal(id) {
+  if (!confirm('Remove this meal?')) return;
+  await apiFetch('/meals/' + id, { method: 'DELETE' });
+  toast('Meal removed');
+  loadMeals();
+}
+
+document.getElementById('meal-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  data.tags = data.tags.split(',').map(t => t.trim()).filter(Boolean);
+  data.good_for = [];
+  data.calories_approx = parseInt(data.calories_approx) || 0;
+  data.protein_g = parseInt(data.protein_g) || 0;
+  data.carbs_g = 0;
+  await apiFetch('/meals', { method: 'POST', body: JSON.stringify(data) });
+  toast('Meal added!');
+  closeModal('meal-modal');
+  e.target.reset();
+  loadMeals();
+});
+
+// ── Users ─────────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const users = await apiFetch('/users');
+  const el = document.getElementById('users-table');
+  el.innerHTML = `<table>
+    <thead><tr><th>Phone</th><th>Name</th><th>Last Active</th><th>Messages</th><th>Current Step</th><th>Premium</th></tr></thead>
+    <tbody>${users.map(u => `
+      <tr>
+        <td><code>${u.phone}</code></td>
+        <td>${u.name || '—'}</td>
+        <td>${new Date(u.last_active).toLocaleString()}</td>
+        <td>${u.message_count}</td>
+        <td><code style="font-size:11px">${u.step}</code></td>
+        <td>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" ${u.is_premium ? 'checked' : ''} onchange="togglePremium('${u.phone}', this.checked)" />
+            Premium
+          </label>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function togglePremium(phone, val) {
+  await apiFetch('/users/' + encodeURIComponent(phone) + '/premium', { method: 'PUT', body: JSON.stringify({ is_premium: val }) });
+  toast(val ? 'Premium enabled' : 'Premium removed');
+}
+
+// ── Analytics ─────────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  const data = await apiFetch('/analytics');
+  const eventIcons = { recommendation: '🍽️', vendor_view: '🏪', meal_plan_upsell: '⭐', new_flow: '💬', meal_plan_generated: '📋', new_user: '👤' };
+  document.getElementById('events-table').innerHTML = `<table>
+    <thead><tr><th>Event</th><th>Count</th></tr></thead>
+    <tbody>${(data.events || []).map(e => `
+      <tr><td>${eventIcons[e.event] || '📊'} ${e.event}</td><td><strong>${e.count}</strong></td></tr>
+    `).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
