@@ -1,50 +1,36 @@
-// src/services/wati.js — WATI WhatsApp API wrapper
-const axios = require('axios');
+// src/services/twilio.js — Twilio WhatsApp API wrapper
+const twilio = require('twilio');
 
-function getHeaders() {
-  return {
-    'Authorization': `Bearer ${process.env.WATI_ACCESS_TOKEN}`,
-    'Content-Type': 'application/json',
-  };
+function getClient() {
+  return twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
 }
 
-function getBaseUrl() {
-  return process.env.WATI_API_ENDPOINT;
-}
+const FROM = process.env.TWILIO_WHATSAPP_NUMBER; // whatsapp:+14155238886
 
 // Send a plain text message
 async function sendText(phone, message) {
-  const url = `${getBaseUrl()}/api/v1/sendSessionMessage/${phone}`;
-  const resp = await axios.post(url, { messageText: message }, { headers: getHeaders() });
-  return resp.data;
+  const to = phone.startsWith('whatsapp:') ? phone : `whatsapp:${phone}`;
+  return getClient().messages.create({ from: FROM, to, body: message });
 }
 
-// Send interactive list message (for menus with options)
+// Twilio WhatsApp doesn't support interactive lists like WATI,
+// so we format options as numbered text (works just as well)
 async function sendInteractiveList(phone, body, buttonText, sections) {
-  const url = `${getBaseUrl()}/api/v1/sendInteractiveListMessage`;
-  const payload = {
-    whatsappNumber: phone,
-    header: '',
-    body,
-    footer: 'Powered by Foodie 🍛',
-    buttonText,
-    sections,
-  };
-  const resp = await axios.post(url, payload, { headers: getHeaders() });
-  return resp.data;
+  let text = body + '\n\n';
+  let i = 1;
+  for (const section of sections) {
+    for (const row of section.rows || []) {
+      text += `${i}️⃣  ${row.title}\n`;
+      i++;
+    }
+  }
+  return sendText(phone, text.trim());
 }
 
-// Send interactive button message (for simple choices up to 3 buttons)
 async function sendButtons(phone, body, buttons) {
-  const url = `${getBaseUrl()}/api/v1/sendInteractiveButtonsMessage`;
-  const payload = {
-    whatsappNumber: phone,
-    body,
-    footer: 'Powered by Foodie 🍛',
-    buttons: buttons.map((b, i) => ({ id: `btn_${i}`, title: b })),
-  };
-  const resp = await axios.post(url, payload, { headers: getHeaders() });
-  return resp.data;
+  let text = body + '\n\n';
+  buttons.forEach((b, i) => { text += `${i + 1}️⃣  ${b}\n`; });
+  return sendText(phone, text.trim());
 }
 
 module.exports = { sendText, sendInteractiveList, sendButtons };

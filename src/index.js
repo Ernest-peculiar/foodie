@@ -38,11 +38,13 @@ app.get('/', (req, res) => {
 });
 
 // ── Start ─────────────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`\n🍛 Foodie Bot running on port ${PORT}`);
-  console.log(`   Webhook:   http://localhost:${PORT}/webhook`);
-  console.log(`   Admin:     http://localhost:${PORT}/admin`);
-  console.log(`   Health:    http://localhost:${PORT}/health\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n🍛 Foodie Bot running on port ${PORT}`);
+    console.log(`   Webhook:   http://localhost:${PORT}/webhook`);
+    console.log(`   Admin:     http://localhost:${PORT}/admin`);
+    console.log(`   Health:    http://localhost:${PORT}/health\n`);
+  });
+}
 
 module.exports = app;

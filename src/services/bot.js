@@ -1,5 +1,5 @@
 // src/services/bot.js — Core conversation state machine
-const wati = require('./wati');
+const wati = require('./twilio');
 const claudeAI = require('./claude');
 const db = require('../database');
 
